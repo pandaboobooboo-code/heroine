@@ -509,14 +509,14 @@ function yearMoodHtml(){
   return countChips(list)+s+'</div>';
 }
 var earlierN = 6;
-function earlierHtml(){
-  var t=M.today.split('-'), dd=+t[2], out=[];
+function earlierHtml(ref){
+  var t=ref.split('-'), dd=+t[2], out=[];
   Object.keys(DAYS).sort().reverse().forEach(function(ds){
-    if(ds>=M.today) return;
+    if(ds>=ref) return;
     var d=DAYS[ds];
     if(+ds.slice(8)===dd && hasState(d)) out.push(d);
   });
-  var s='<div class="card" style="margin-top:14px"><b>В этот день раньше</b><div class="muted" style="margin:2px 0 8px">'+dd+'-е число в прошлые месяцы и годы, записи целиком</div>';
+  var s='<div class="card" style="margin-top:14px"><b>В этот день раньше</b><div class="muted" style="margin:2px 0 8px">'+dd+'-е число до '+shortDate(ref)+' в прошлые месяцы и годы, записи целиком</div>';
   if(!out.length) return s+'<div class="muted">Пока нет записей за это число. Они появятся, когда накопятся.</div></div>';
   out.slice(0,earlierN).forEach(function(d){
     var mm=splitMood(d.mood), stl=d.state||[];
@@ -541,7 +541,6 @@ function moodHtml(){
     if(ks.length) s+='<div class="legend">'+ks.map(function(k){return '<span style="--c:'+moodColor(used[k].e)+'">'+esc(used[k].e)+' '+esc(used[k].w)+'</span>';}).join('')+'</div>';
     else s+='<div class="muted" style="margin-top:8px">Смайлики появятся, когда в заметках будет строка «Настроение: …» (её добавит чекин).</div>';
   }
-  s+=earlierHtml();
   if(cal.sel) s+=sheetHtml();
   return s;
 }
@@ -587,6 +586,16 @@ function dl(a,b,unit,rev){
   return '<span class="'+(d>0?'up':'dn2')+'">'+(d>0?'↑ +':'↓ ')+String(d).replace('.',',')+(unit||'')+'</span>';
 }
 function cmpRow(l,a,b,unit){return '<div class="cr"><span>'+l+'</span><span>'+a+'</span><span>'+b+' <br>'+dl(+a||0,+b||0,unit)+'</span></div>';}
+function dayTextBlock(ds,label){
+  var d=DAYS[ds], mm=splitMood(d&&d.mood), stl=(d&&d.state)||[];
+  var s='<div style="padding:8px 0;border-top:1px dashed var(--line)"><div style="font-weight:600">'+label+' · '+shortDate(ds)+' '+ds.slice(0,4)+(mm?' · '+esc(mm.e)+' '+esc(mm.w):'')+'</div>';
+  if(!d||!(d.diary||d.ideas||stl.length||d.now)) return s+'<div class="muted">записей нет</div></div>';
+  if(stl.length) stl.forEach(function(x){s+='<div class="sl"><b>'+esc(x[0])+':</b> '+esc(x[1])+'</div>';});
+  else if(d.now) s+='<div class="sl"><b>Сейчас:</b> '+esc(d.now)+'</div>';
+  if(d.ideas) s+='<div style="margin-top:6px"><b>💡 Идеи</b></div><div class="tx">'+esc(d.ideas)+'</div>';
+  if(d.diary) s+='<div style="margin-top:2px"><b>📖 Как прошёл день</b></div><div class="tx">'+esc(d.diary)+'</div>';
+  return s+'</div>';
+}
 function cmpHtml(){
   var A=cmp.a,B=cmp.b, first=M.firstDate||M.today;
   var s='<h1>Сравнение 🔁</h1>';
@@ -626,6 +635,8 @@ function cmpHtml(){
   w30+=cmpRow('Средний балл сна',wa.sleep||'—',wb.sleep||'—','');
   w30+='<div class="cr"><span>Чаще всего настроение</span><span>'+(wa.top?esc(wa.top.e)+' '+esc(wa.top.w):'—')+'</span><span>'+(wb.top?esc(wb.top.e)+' '+esc(wb.top.w):'—')+'</span></div>';
   s+='<div class="card"><b>📅 Как шли последние 30 дней</b>'+w30+'</div>';
+  s+='<div class="card"><b>📝 Записи этих двух дней</b>'+dayTextBlock(A,'Тогда')+dayTextBlock(B,'Сейчас')+'</div>';
+  s+=earlierHtml(B);
   return s;
 }
 function setCmp(k,v){ if(!v) return; cmp[k]=v; render(); }
