@@ -685,7 +685,7 @@ function musHtml(){
   return s+'</div>';
 }
 function questHtml(){
-  var Q=M.ach.quests||[];
+  var Q=questWeeks();
   if(!Q.length) return '<div class="card muted">Квестов пока нет.</div>';
   var cur=Q[Q.length-1], s='<div class="card"><b>Эта неделя</b><div class="muted" style="margin-bottom:6px">'+shortDate(cur.ws)+' – '+shortDate(addD(cur.ws,6))+'</div>';
   cur.items.forEach(function(q){
@@ -714,9 +714,16 @@ function streakHtml(){
   return s;
 }
 
+function questWeeks(){
+  var Q=((M.ach&&M.ach.quests)||[]).slice(), ws=mondayOf(M.today);
+  if(!Q.length||Q[Q.length-1].ws<ws){
+    Q.push({ws:ws,items:((M.ach&&M.ach.questDefs)||[]).map(function(q){return {id:q.id,icon:q.icon,name:q.name,count:0,need:q.need,bonus:q.bonus,done:false};})});
+  }
+  return Q;
+}
 function homeQuests(){
-  var Q=(M.ach&&M.ach.quests)||[];
-  if(!Q.length) return '';
+  var Q=questWeeks();
+  if(!Q.length||!Q[Q.length-1].items.length) return '';
   var cur=Q[Q.length-1];
   if(cur.ws>M.today || addD(cur.ws,6)<M.today) return '';
   var done=cur.items.filter(function(i){return i.done;}).length;
