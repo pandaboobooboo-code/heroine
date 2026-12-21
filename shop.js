@@ -2,19 +2,21 @@
   var S = null, busy = false, task = null, err = '';
   var ICON = { b: '🥉', s: '🥈', g: '🥇' }, NAME = { b: 'Бронза', s: 'Серебро', g: 'Золото' };
 
-  var btn = document.createElement('button');
-  btn.setAttribute('data-t', 'shop');
-  btn.innerHTML = '<b>🪙</b>Магазин';
-  btn.onclick = function () { tab = 'shop'; render(true); call(); };
-  document.querySelector('.tabs').appendChild(btn);
-
+  var sub = 'quest';
   var oldRender = render;
   render = function (top) {
-    if (tab !== 'shop') return oldRender(top);
-    document.querySelectorAll('.tabs button[data-t]').forEach(function (b) { b.classList.toggle('on', b.dataset.t === 'shop'); });
+    if (tab !== 'shop') {
+      oldRender(top);
+      if (tab === 'home') $('view').insertAdjacentHTML('afterbegin', '<button class="btn" style="margin:0 0 12px" onclick="shopOpen()">👛 Мой кошелёк' +
+        (S ? ' &nbsp; 🥉 ' + S.balance.b + ' &nbsp; 🥈 ' + S.balance.s + ' &nbsp; 🥇 ' + S.balance.g : '') + '</button>');
+      return;
+    }
+    document.querySelectorAll('.tabs button[data-t]').forEach(function (b) { b.classList.toggle('on', b.dataset.t === 'home'); });
     $('view').innerHTML = html();
     if (top) window.scrollTo(0, 0);
   };
+  window.shopOpen = function () { tab = 'shop'; render(true); call(); };
+  window.shopSub = function (k) { sub = k; render(true); };
 
   function call(act, extra) {
     if (busy) return;
@@ -39,23 +41,28 @@
   function b(label, code) { return '<button class="btn" onclick="' + code + '"' + (busy ? ' disabled' : '') + '>' + label + '</button>'; }
 
   function html() {
-    var h = '<h1>🪙 Магазинчик</h1>';
+    var h = '<div class="nav"><button onclick="tab=\'home\';render(true)">‹ Назад</button><span class="t">👛 Кошелёк</span><span style="width:70px"></span></div>';
     if (err) h += '<div class="card err">' + esc(err) + '</div>';
     if (!S) return h + '<div class="card muted">' + (busy ? 'Открываю кошелёк…' : b('Открыть кошелёк', 'shopDo()')) + '</div>';
     if (busy) h += '<div class="st">секундочку…</div>';
     h += '<div class="card">' + ['b', 's', 'g'].map(function (c) { return ICON[c] + ' ' + NAME[c] + ': <b>' + S.balance[c] + '</b>'; }).join(' &nbsp; ') + '</div>';
+    h += '<div class="seg">' + [['quest', '🎲 Квесты'], ['shop', '🛍 Лавка'], ['goal', '🥇 Цель']].map(function (x) {
+      return '<button class="' + (sub === x[0] ? 'on' : '') + '" onclick="shopSub(\'' + x[0] + '\')">' + x[1] + '</button>';
+    }).join('') + '</div>';
+    if (sub === 'quest') {
     h += '<div class="card"><b>🎲 Что сделать?</b>' + (task ? '<div class="tx">' + esc(task) + '</div>' + b('Сделала! +1 🥉', 'shopDone()') : '') + b('Бросить кубик', 'shopCube()') + '</div>';
     h += '<div class="card"><b>💪 Я смогла</b>' + b('Записать +1 🥈', 'shopCan()') + '<div class="muted">Если записала кнопкой, в заметку это же не пиши, иначе будет две монетки.</div></div>';
-    h += '<div class="card"><b>🥇 Цель месяца</b>' + S.goal.map(function (g) {
+    }
+    if (sub === 'goal') h += '<div class="card"><b>🥇 Цель месяца</b>' + S.goal.map(function (g) {
       return '<div class="muted">' + esc(g.name) + ': ' + g.have + ' из ' + g.need + '</div><div class="bar"><i style="width:' + Math.min(100, 100 * g.have / g.need) + '%"></i></div>';
     }).join('') + b('+1 серия 📺', "shopDo('series')") + '</div>';
-    ['b', 's', 'g'].forEach(function (c) {
+    if (sub === 'shop') ['b', 's', 'g'].forEach(function (c) {
       var price = c === 'g' ? 1 : S.buy;
       h += '<div class="card"><b>' + ICON[c] + ' ' + NAME[c] + '</b>' + S.items[c].map(function (t, i) {
         return '<div class="ar"><span>' + esc(t) + '</span><button class="btn" style="width:auto" onclick="shopBuy(\'' + c + '\',' + i + ')">' + price + ' ' + ICON[c] + '</button></div>';
       }).join('') + (c !== 'g' ? b('🎰 Крутить за ' + S.spin, "shopSpin('" + c + "')") : '') + b('+ добавить хотелку', "shopAdd('" + c + "')") + '</div>';
     });
-    h += '<div class="card"><b>История</b>' + S.history.map(function (x) {
+    if (sub === 'shop') h += '<div class="card"><b>История</b>' + S.history.map(function (x) {
       return '<div class="tl">' + esc(x.date) + ' ' + ICON[x.coin] + ' ' + (x.delta > 0 ? '+' : '') + x.delta + ' ' + esc(x.text) + '</div>';
     }).join('') + '</div>';
     return h;
